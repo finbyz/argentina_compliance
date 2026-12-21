@@ -28,7 +28,7 @@ def create_tax_templates(company):
             "taxes": [
                 {
                     "account_head": {
-                        "account_name": "004.110 - VAT - CDTAP",
+                        "account_name": "Output VAT 21%",
                         "tax_rate": 21,
                         "account_type": "Tax",
                         "company": company,
@@ -61,7 +61,7 @@ def create_tax_templates(company):
             "taxes": [
                 {
                     "account_head": {
-                        "account_name": "004.120 - Input VAT - CDTAP",
+                        "account_name": "Input VAT 21%",
                         "tax_rate": 21,
                         "account_type": "Tax",
                     },

@@ -2,6 +2,8 @@
 
 AFIP (now ARCA) electronic invoicing for ERPNext. The app asks AFIP for the CAE (Código de Autorización Electrónico) from the Sales Invoice, then stores the CAE, its expiry date and the QR code on the invoice. It covers domestic invoices A, B and C and their credit notes.
 
+This is the `version-16` branch, for ERPNext and Frappe version 16. For version 15 use the `version-15` branch.
+
 Built and maintained by [FinByz Tech](https://finbyz.tech/erpnext), an ERPNext partner founded in 2016. Full guide with screenshots: [Argentina Electronic Invoicing in ERPNext](https://finbyz.tech/erpnext/apps/argentina-electronic-invoicing-erpnext-afip-compliance-automation).
 
 ## Who it is for
@@ -28,7 +30,7 @@ Companies in Argentina that run ERPNext and must issue electronic invoices, and 
 
 ### E-invoice and credit note
 
-- A **Generate E-Invoice** button on a submitted Sales Invoice that has no CAE yet. On a return invoice the button reads **Generate Credit Note**.
+- A **Generate E-Invoice** button on a submitted Sales Invoice that has no CAE yet. On a return invoice the button reads **Generate Credit Note**. The credit note is linked to the original invoice (Return Against), which must already have a CAE.
 - The invoice type follows the customer's VAT status:
 
   | Customer VAT status | AFIP invoice | Credit note |
@@ -44,7 +46,7 @@ Companies in Argentina that run ERPNext and must issue electronic invoices, and 
 
 - A Sales Invoice cannot be saved or submitted when the customer has no Tax ID.
 - **Electronic Invoice Log** keeps each AFIP response and error, linked to its invoice.
-- **Argentina Integration** workspace under Accounting, with number cards for e-invoices generated and pending.
+- **Argentina Integration** workspace under Accounting, with number cards for e-invoices generated and pending. The app has its own tile on the apps screen.
 - On install, a 21% VAT sales template ("Standard Sales VAT%") and purchase template ("Standard Purchase VAT%") are created for each company.
 
 ### What it does not cover
@@ -53,17 +55,17 @@ The app uses the domestic service (wsfev1) only. Export invoices (type E), type 
 
 ## Requirements
 
-- ERPNext and Frappe version 15 (branch `version-15`)
-- Python 3.10 or newer
+- ERPNext and Frappe version 16 (this branch, `version-16`); version 15 is on the `version-15` branch
+- Python 3.14, as Frappe version 16 needs
 - `openssl` on the server
-- Python packages installed with the app: `zeep`, `afip-ws`, `qrcode`
+- Python packages installed with the app: `zeep`, `qrcode`
 - From AFIP / ARCA: a certificate and private key for your CUIT, with the electronic invoicing web service delegated to it, and a point of sale created on the AFIP portal
 
 ## Installation
 
 ```bash
 cd ~/frappe-bench
-bench get-app https://github.com/finbyz/argentina_compliance.git --branch version-15
+bench get-app https://github.com/finbyz/argentina_compliance.git --branch version-16
 bench --site your-site install-app argentina_compliance
 ```
 
@@ -77,7 +79,7 @@ On Frappe Cloud, add the app from the [Marketplace](https://cloud.frappe.io/mark
 4. On the **Company**, set the CUIT and VAT status.
 5. On each **Customer**, set the Tax ID, document type and VAT status.
 6. Create a Sales Invoice, pick the mode of payment and submit it.
-7. Press **Generate E-Invoice**. The CAE, its expiry date and the QR code appear on the invoice. For a return invoice, press **Generate Credit Note**.
+7. Press **Generate E-Invoice**. The CAE, its expiry date and the QR code appear on the invoice. For a return invoice made against an invoice that has a CAE, press **Generate Credit Note**.
 8. When testing is done, untick the sandbox check and generate a fresh token for production.
 
 ## Documentation and support

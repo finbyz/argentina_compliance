@@ -3,14 +3,14 @@ name = "argentina_compliance"
 authors = [
     { name = "Finbyz Tech Pvt Ltd", email = "info@finbyz.tech"}
 ]
-description = "Argentina Compliance "
-requires-python = ">=3.10"
+description = "AFIP (ARCA) electronic invoicing for ERPNext: CAE, expiry date and QR code on Sales Invoices and credit notes"
+requires-python = ">=3.14"
+license = { text = "GPL-3.0" }
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
-    # "frappe~=15.0.0" # Installed and managed by bench.
+    # "frappe~=16.0.0" # Installed and managed by bench.
     "zeep~=4.3.1",
-    "afip-ws~=0.0.2",
     "qrcode~=8.0"
 ]
 

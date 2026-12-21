@@ -1,9 +1,10 @@
 app_name = "argentina_compliance"
 app_title = "Argentina Compliance"
 app_publisher = "Finbyz Tech Pvt Ltd"
-app_description = "Argentina Compliance "
+app_description = "AFIP (ARCA) electronic invoicing for ERPNext: CAE, expiry date and QR code on Sales Invoices and credit notes"
 app_email = "info@finbyz.tech"
 app_license = "GPL-3.0"
+required_apps = ["erpnext"]
 
 
 
@@ -17,15 +18,14 @@ before_uninstall = "argentina_compliance.argentina_compliance.uninstall.before_u
 # required_apps = []
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "argentina_compliance",
-# 		"logo": "/assets/argentina_compliance/logo.png",
-# 		"title": "Argentina Compliance",
-# 		"route": "/argentina_compliance",
-# 		"has_permission": "argentina_compliance.api.permission.has_app_permission"
-# 	}
-# ]
+add_to_apps_screen = [
+	{
+		"name": "argentina_compliance",
+		"logo": "/assets/argentina_compliance/images/argentina_compliance-logo.svg",
+		"title": "Argentina Compliance",
+		"route": "/desk/argentina-integration",
+	}
+]
 
 # Includes in <head>
 # ------------------

@@ -3,7 +3,7 @@ name = "argentina_compliance"
 authors = [
     { name = "Finbyz Tech Pvt Ltd", email = "info@finbyz.tech"}
 ]
-description = "Argentina Compliance "
+description = "AFIP (ARCA) electronic invoicing for ERPNext: CAE, expiry date and QR code on Sales Invoices and credit notes"
 requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]

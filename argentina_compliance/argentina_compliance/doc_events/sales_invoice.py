@@ -133,12 +133,13 @@ def get_customer_type(sales_invoice):
             "Customer", sales_invoice.customer, "custom_vat_status"
         )
 
+        # AFIP CondicionIVAReceptorId codes (FEParamGetCondicionIvaReceptor)
         mapping = {
-            "Final Consumer": "Consumidor Final",
-            "Exempt": "Exento",
-            "Monotributo Manager": "Responsable Monotributo",
-            "Registered Responsible": "Responsable Inscripto",
-            "Uncategorized": "No Categorizado",
+            "Registered Responsible": 1,  # IVA Responsable Inscripto
+            "Exempt": 4,  # IVA Sujeto Exento
+            "Final Consumer": 5,  # Consumidor Final
+            "Monotributo Manager": 6,  # Responsable Monotributo
+            "Uncategorized": 7,  # Sujeto No Categorizado
         }
 
         customer_type = mapping.get(vat_status, 1)
@@ -192,7 +193,7 @@ def validate_invoice_sequence(sales_invoice):
     try:
         pos_number = int(sales_invoice.pos_profile) if sales_invoice.pos_profile else 1
         invoice_type = get_invoice_type(sales_invoice)
-        afip_details = frappe.get_doc("AFIP Settings")
+        afip_details = frappe.get_single("AFIP Setting")
         # Get the numeric sequence from invoice name
         current_number = extract_invoice_number(sales_invoice.name, invoice_type)
         credential_row = None
@@ -285,6 +286,8 @@ def generate_invoice(salesInvoice):
         # )
         
         
+        if not credential_row:
+            frappe.throw(f"No AFIP credentials row for company {sales_invoice.company}. Please add one in AFIP Setting.")
         if not all([credential_row.token, credential_row.sign, credential_row.cuit]):
             frappe.throw("Missing AFIP credentials. Please check AFIP Settings.")
 
@@ -316,8 +319,10 @@ def generate_invoice(salesInvoice):
             if series.naming_series == sales_invoice.naming_series:
                 pos_number = int(series.pos_number)
                 break
-            
-        # frappe.throw(str(pos_number))
+        if not pos_number:
+            frappe.throw(
+                f"Naming series {sales_invoice.naming_series} has no POS number. Please map it in AFIP Setting."
+            )
         invoice_type = get_invoice_type(sales_invoice)
 
         # Get the numeric sequence from invoice name
@@ -700,6 +705,8 @@ def cancel_invoice(salesInvoice):
             if r.company == sales_invoice.company:
                 credential_row = r
                 break
+        if not credential_row:
+            frappe.throw(f"No AFIP credentials row for company {sales_invoice.company}. Please add one in AFIP Setting.")
         if not all([credential_row.token, credential_row.sign, credential_row.cuit]):
             frappe.throw("Missing AFIP credentials. Please check AFIP Settings.")
 
@@ -707,9 +714,22 @@ def cancel_invoice(salesInvoice):
         sales_invoice = frappe.get_doc("Sales Invoice", salesInvoice)
         customer = frappe.get_doc("Customer", sales_invoice.customer)
 
-        # Get invoice type and POS number
+        # The credit note refers to the original invoice the return is made against
+        if not sales_invoice.return_against:
+            frappe.throw("This return invoice has no Return Against invoice.")
+        original_invoice = frappe.get_doc("Sales Invoice", sales_invoice.return_against)
+
+        # Get invoice type and POS number (from the naming series map in AFIP Setting)
         original_invoice_type = get_invoice_type(sales_invoice)
-        pos_number = int(sales_invoice.pos_profile) if sales_invoice.pos_profile else 1
+        pos_number = None
+        for series in afip_details.sales_invoice_naming_series:
+            if series.naming_series == original_invoice.naming_series:
+                pos_number = int(series.pos_number)
+                break
+        if not pos_number:
+            frappe.throw(
+                f"Naming series {original_invoice.naming_series} has no POS number. Please map it in AFIP Setting."
+            )
 
         # Initialize WSFE client
         client = get_afip_client(credential_row)
@@ -728,9 +748,9 @@ def cancel_invoice(salesInvoice):
         )
 
         # Verify CAE exists
-        if not getattr(sales_invoice, "custom_cae", None):
+        if not getattr(original_invoice, "custom_cae", None):
             frappe.throw(
-                "This invoice has not been authorized by AFIP yet. Please ensure it has a valid CAE before cancellation."
+                f"Invoice {original_invoice.name} has not been authorized by AFIP yet. It needs a CAE before a credit note."
             )
 
         # Map invoice types to credit note types
@@ -769,9 +789,8 @@ def cancel_invoice(salesInvoice):
         ArrayOfAlicIva = client.get_type("ns0:ArrayOfAlicIva")
 
         # Create associated invoice array
-        original_number = extract_invoice_number(
-            sales_invoice.name, original_invoice_type
-        )
+        # AFIP number of the original invoice: the numeric end of its name
+        original_number = int(original_invoice.name.split("-")[-1].lstrip("0") or "0")
         cbte_asoc = CbteAsoc(
             Tipo=original_invoice_type, PtoVta=pos_number, Nro=original_number
         )
@@ -802,6 +821,7 @@ def cancel_invoice(salesInvoice):
                             "DocNro": int(customer.tax_id) if customer.tax_id else 0,
                             "CbteDesde": next_credit_note_number,
                             "CbteHasta": next_credit_note_number,
+                            "CondicionIVAReceptorId": get_customer_type(sales_invoice),
                             "CbteFch": datetime.now().strftime("%Y%m%d"),
                             "ImpTotal": round(total_amount, 2),
                             "ImpTotConc": 0.0,

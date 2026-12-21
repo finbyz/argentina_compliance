@@ -1,7 +1,7 @@
 app_name = "argentina_compliance"
 app_title = "Argentina Compliance"
 app_publisher = "Finbyz Tech Pvt Ltd"
-app_description = "Argentina Compliance "
+app_description = "AFIP (ARCA) electronic invoicing for ERPNext: CAE, expiry date and QR code on Sales Invoices and credit notes"
 app_email = "info@finbyz.tech"
 app_license = "GPL-3.0"
 

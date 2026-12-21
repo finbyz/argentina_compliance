@@ -1,178 +1,91 @@
-## Table of Contents
-- [Introduction](#introduction)
-- [Custom Fields and Compliance](#custom-fields-and-compliance)
-- [Enhanced Form Organization](#enhanced-form-organization)
-- [Sales Invoice Process Flow](#sales-invoice-process-flow)
-- [Support for Various Business Scenarios](#support-for-various-business-scenarios)
-- [How We Can Help Companies in Argentina](#how-we-can-help-companies-in-argentina)
-- [Conclusion](#conclusion)
-- [Documentation](#documentation)
-- [License](#license)
+# Argentina Compliance for ERPNext
 
----
+AFIP (now ARCA) electronic invoicing for ERPNext. The app asks AFIP for the CAE (Código de Autorización Electrónico) from the Sales Invoice, then stores the CAE, its expiry date and the QR code on the invoice. It covers domestic invoices A, B and C and their credit notes.
 
-## Introduction
+Built and maintained by [FinByz Tech](https://finbyz.tech/erpnext), an ERPNext partner founded in 2016. Full guide with screenshots: [Argentina Electronic Invoicing in ERPNext](https://finbyz.tech/erpnext/apps/argentina-electronic-invoicing-erpnext-afip-compliance-automation).
 
-ERPNext is a versatile open-source ERP system that allows businesses to manage various operations efficiently. Implementing electronic-invoicing compliance in ERPNext ensures seamless integration with government tax regulations. It automates invoice generation, validation, and real-time reporting to tax authorities. This customization reduces manual errors, enhances accuracy, and streamlines financial operations. Businesses benefit from improved efficiency and compliance with legal standards.
+## Who it is for
 
----
+Companies in Argentina that run ERPNext and must issue electronic invoices, and the partners who set ERPNext up for them. ERPNext has no built-in link to AFIP / ARCA, so without an app each invoice is typed again on the AFIP portal and the CAE is copied back by hand.
 
-## Setup
+## What the app adds
 
-Follow these steps to set up the **Argentina Compliance** doctype and enable electronic-invoicing features in ERPNext:
+### AFIP Setting
 
-### 1. Prerequisites
+- **Credentials**, one row per company: CUIT, company, certificate, private key, Use SandBox Environment (testing or production), token, sign, expiry time and status. A company can appear only once.
+- **Generate Token** button in each row. It signs a login request with your certificate (using `openssl`) and gets a token and sign from the AFIP login service (WSAA).
+- **Automatic renewal**: a scheduled job renews the tokens of every row every 12 hours.
+- **Check AFIP Invoice Number Consistency** (optional): the invoice number must be the last number AFIP authorised plus one, or the request stops.
+- **Sales Invoice Naming Series** table: maps each Sales Invoice naming series to its AFIP point of sale (POS number).
 
-Before proceeding, ensure that the following are completed:
-- ERPNext version 14 or later is installed and running.
-- You have **System Manager** or **Administrator** role.
-- Your company’s **Tax ID (CUIT)** and **AFIP Certificate & Key** are available.
-- Your system timezone is configured for **Argentina/Buenos_Aires**.
+### Custom fields
 
----
+| Document | Fields |
+| --- | --- |
+| Company | CUIT, VAT status |
+| Customer | Document type (CUIT, DNI, CI), VAT status (Registered Responsible, Monotributo Manager, Final Consumer, Exempt, Uncategorized) |
+| Sales Invoice | Mode of payment, point of sale, type of invoice, observations, CAE, CAE expiry date (CAEFchVto), QR code |
 
-### 2. Installation
+### E-invoice and credit note
 
-1.  Navigate to your ERPNext bench directory:
-    ```bash
-    cd ~/frappe-bench
-    ```
+- A **Generate E-Invoice** button on a submitted Sales Invoice that has no CAE yet. On a return invoice the button reads **Generate Credit Note**.
+- The invoice type follows the customer's VAT status:
 
-2.  Get the app from the repository:
-    ```bash
-    bench get-app argentina_compliance [https://github.com/finbyz/argentina_compliance.git](https://github.com/finbyz/argentina_compliance.git)
-    ```
+  | Customer VAT status | AFIP invoice | Credit note |
+  | --- | --- | --- |
+  | Registered Responsible, Uncategorized | A (1) | A (3) |
+  | Final Consumer, Exempt | B (6) | B (8) |
+  | Monotributo Manager | C (11) | C (13) |
 
-3.  Install the app on your site:
-    ```bash
-    bench --site yoursite.domain install-app argentina_compliance
-    ```
+- VAT rates of 21%, 10.5% and 27% are sent with their AFIP codes. Amounts are sent in pesos (PES).
+- After a successful request the CAE, the expiry date and a QR code that points to the AFIP verification page are saved on the invoice.
 
-4.  Restart the bench:
-    ```bash
-    bench restart
-    ```
+### Checks and tracking
 
-### 3. Initial Configuration
+- A Sales Invoice cannot be saved or submitted when the customer has no Tax ID.
+- **Electronic Invoice Log** keeps each AFIP response and error, linked to its invoice.
+- **Argentina Integration** workspace under Accounting, with number cards for e-invoices generated and pending.
+- On install, a 21% VAT sales template ("Standard Sales VAT%") and purchase template ("Standard Purchase VAT%") are created for each company.
 
-#### Step 1: Create AFIP Settings
+### What it does not cover
 
-1.  Go to: `Accounting > Argentina Integration > AFIP Settings`
-2.  Fill in the following details:
-    - **CUIT Number**
-    - **Use SandBox Environment**: `Testing` or `Production`
-    - **Certificate File & Private Key** : Upload
-![Upload Image](https://erp.finbyz.tech/files/Upload%20Files.png)
+The app uses the domestic service (wsfev1) only. Export invoices (type E), type M invoices, foreign currency and item-level detail are not sent.
 
-3.  Click **Save** and it will **Validate Connection** to ensure the credentials are correct.
+## Requirements
 
-![Upload Image](https://erp.finbyz.tech/files/Save%20and%20Validate.png)
+- ERPNext and Frappe version 15 (branch `version-15`)
+- Python 3.10 or newer
+- `openssl` on the server
+- Python packages installed with the app: `zeep`, `afip-ws`, `qrcode`
+- From AFIP / ARCA: a certificate and private key for your CUIT, with the electronic invoicing web service delegated to it, and a point of sale created on the AFIP portal
 
+## Installation
 
-#### Step 2: Set Company VAT and Fiscal Information
+```bash
+cd ~/frappe-bench
+bench get-app https://github.com/finbyz/argentina_compliance.git --branch version-15
+bench --site your-site install-app argentina_compliance
+```
 
-1.  Go to: `Accounting > Company`
-2.  Under the **Argentina Compliance** section, configure the following:
-    - Enter your **VAT Category** (e.g., `Responsable Inscripto` / `Monotributista`)
-    - Confirm your **Tax ID (CUIT)**
-![Upload Image](https://erp.finbyz.tech/files/Company%20Setting.png)
+On Frappe Cloud, add the app from the [Marketplace](https://cloud.frappe.io/marketplace/apps/argentina_compliance).
 
----
-## Custom Fields and Compliance
+## Set-up and first use
 
-### Custom Fields to Support Legal Compliance
+1. Open **AFIP Setting** (Argentina Integration workspace).
+2. Add a **Credentials** row for your company: CUIT, certificate and private key. Tick **Use SandBox Environment** while you test. Press **Generate Token**.
+3. In **Sales Invoice Naming Series**, map each Sales Invoice naming series to its POS number from AFIP.
+4. On the **Company**, set the CUIT and VAT status.
+5. On each **Customer**, set the Tax ID, document type and VAT status.
+6. Create a Sales Invoice, pick the mode of payment and submit it.
+7. Press **Generate E-Invoice**. The CAE, its expiry date and the QR code appear on the invoice. For a return invoice, press **Generate Credit Note**.
+8. When testing is done, untick the sandbox check and generate a fresh token for production.
 
-To ensure seamless electronic-invoicing compliance within ERPNext, custom fields are introduced to meet regulatory requirements and facilitate tax reporting.
+## Documentation and support
 
-**Electronic Invoicing Requirements:**  
-- Dedicated fields to generate the CAE (Authorization Code) and track its expiration date for each invoice.
-
-**VAT Compliance:**  
-- Custom fields to manage VAT statuses for both customers and the company, ensuring compliance with local tax regulations.
-
-**Payment Processing:**  
-- Support for multiple payment methods, including bank transfers, credit/debit cards, and digital wallets.
-
-**Tax Status Management:**  
-- Customer-specific tax identification fields to accommodate different tax categories, such as exempt, general, and reduced VAT rates.
-
----
-
-## Enhanced Form Organization
-
-To improve user experience and ensure a structured layout, form enhancements are implemented in ERPNext:
-
-- **Tab Breaks:** Grouping electronic invoicing fields into logical sections to enhance navigation and efficiency.  
-- **Column Breaks:** Optimizing field placement for better readability and workflow organization.  
-- **Predefined Select Fields:** Standardized dropdown options for VAT statuses, payment methods, and tax categories to reduce manual errors and ensure consistency.
-
----
-
-## Sales Invoice Process Flow
-
-A streamlined process flow integrates electronic-invoicing into the sales invoice workflow.  
-
-[![Watch Demo Video](https://img.youtube.com/vi/OYy3NZDI3-c/maxresdefault.jpg)](https://www.youtube.com/watch?v=OYy3NZDI3-c)
-
-### Step 1: Create and Save Sales Invoice
-Enter customer, item, and payment details, ensuring accuracy before saving as a draft.  
-
-![Create and Save Sales Invoice](https://erp.finbyz.tech/files/Create%20and%20Save%20SI.png)
-
-### Step 2: Final Edits and Save
-Make necessary corrections and updates, then save the invoice for validation.  
-
-![Final Edits and Save](https://erp.finbyz.tech/files/Final%20Edits%20and%20Save.png)
-
-### Step 3: Generate Electronic-Invoice
-Communicate with the tax authority for validation and authorization. Retrieve the CAE (Authorization Code) and expiration date.  
-
-![Generate Electronic-Invoice](https://erp.finbyz.tech/files/Generate%20E-Invoice.png)  
-![Generate Electronic-Invoice](https://erp.finbyz.tech/files/Generate%20E-Invoice-1.png)
-
-### Step 4: Submit Sales Invoice
-Finalize and submit the invoice after successful Electronic-Invoice generation.  
-
-![Submit Sales Invoice](https://erp.finbyz.tech/files/Submit%20Sales%20Invoice.png)
-
-### Step 5: QR Code
-Embed a QR code on the invoice, enabling instant verification by tax authorities and customers.  
-
-![QR Code](https://erp.finbyz.tech/files/QR%20Code.png)
-
----
-
-## Support for Various Business Scenarios
-
-- **Multi-Payment Method Handling:** Process payments through cash, bank transfers, credit cards, and online gateways.  
-- **Multi-VAT Status Management:** Assign appropriate VAT rates and exemptions based on customer and product categories.  
-
----
-
-## How We Can Help Companies in Argentina
-
-- **Compliance with AFIP Regulations:** Integration with AFIP's electronic-invoicing API for CAE validation and expiration tracking.  
-- **Streamlined Invoicing Process:** Automates validation and submission to reduce errors.  
-- **End-to-End Implementation Support:** Customization, training, and ongoing support to ensure smooth adoption.  
-- **Scalable and Cost-Effective Solution:** Open-source ERPNext minimizes software costs, and modular design allows business growth.  
-
----
-
-## Conclusion
-
-Implementing electronic-invoicing compliance in ERPNext streamlines tax reporting, reduces manual errors, and enhances regulatory adherence. With custom fields, optimized workflows, and security enhancements, businesses can ensure seamless, accurate, and legally compliant invoicing.  
-
-Learn more about [ERP for chemical business](https://finbyz.tech/erp-for-chemical-industry) and [ERP Software and Implementation Services](https://finbyz.tech/erp-software).
-
----
-
-## Documentation
-
-Complete documentation for **Argentina Electronic Invoicing in ERPNext** is available [here](https://finbyz.tech/argentina-electronic-invoicing-erpnext-afip-compliance-automation).
-
----
+- Guide: [Argentina Electronic Invoicing in ERPNext](https://finbyz.tech/erpnext/apps/argentina-electronic-invoicing-erpnext-afip-compliance-automation)
+- More open-source apps: [ERPNext apps by FinByz](https://finbyz.tech/erpnext/apps)
+- Help with set-up or changes: [contact FinByz Tech](https://finbyz.tech/contact)
 
 ## License
 
-GNU GPL V3. (See [license.txt](https://github.com/finbyz/advance_authorisation_licence/blob/master/license.txt) for more information).  
-The code is licensed under the GNU General Public License (v3), and copyright is owned by **FinByz Tech Pvt Ltd**.
+GNU GPL v3. See [license.txt](license.txt). Copyright FinByz Tech Pvt Ltd.

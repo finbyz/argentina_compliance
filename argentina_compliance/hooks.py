@@ -270,3 +270,14 @@ fixtures = [
         "filters": {"module": ["in", ["Argentina Compliance"]]},
     }
 ]
+
+
+# Apps screen tile (added Dec 2026, FinByz logo set)
+add_to_apps_screen = [
+	{
+		"name": "argentina_compliance",
+		"logo": "/assets/argentina_compliance/images/argentina_compliance-logo.svg",
+		"title": "Argentina Compliance",
+		"route": "/app/argentina-integration",
+	}
+]
